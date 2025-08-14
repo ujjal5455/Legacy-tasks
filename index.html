@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TaskFlow - To-Do System</title>
+    <style>
+
+        @import url('https://fonts.googleapis.com/css2?family=Archivo+Black&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary: #ff0000;
+            --primary-dark: #cc0000;
+            --secondary: #ff3333;
+            --accent: #ff6666;
+            --success: #00ff00;
+            --danger: #ff0000;
+            --warning: #ffaa00;
+            --bg-primary: #0a0a0a;
+            --bg-secondary: #1a1a1a;
+            --bg-tertiary: #2a2a2a;
+            --text-primary: #ffffff;
+            --text-secondary: #cccccc;
+            --text-muted: #888888;
+            --border: #ff0000;
+            --shadow: rgba(255, 0, 0, 0.25);
+            --gradient: linear-gradient(135deg, var(--primary), var(--secondary));
+            --grid-color: rgba(255, 0, 0, 0.1);
+        }
+        
+        body {
+            font-family: 'Orbitron', monospace;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            position: relative;
+        }
+        
+        /* Tron Grid Background */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: 
+                linear-gradient(rgba(255, 0, 0, 0.1) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 0, 0, 0.1) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: -2;
+        }
+        
+        /* Circuit-like overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 20%, rgba(255, 0, 0, 0.05) 0%, transparent 40%),
+                radial-gradient(circle at 80% 80%, rgba(255, 0, 0, 0.08) 0%, transparent 40%),
+                radial-gradient(circle at 40% 60%, rgba(255, 0, 0, 0.03) 0%, transparent 40%);
+            z-index: -1;
+        }
+        
+        /* Red Glow Animations */
+        @keyframes redPulse {
+            0%, 100% { 
+                text-shadow: 
+                    0 0 5px var(--primary), 
+                    0 0 10px var(--primary), 
+                    0 0 20px var(--primary); 
+            }
+            50% { 
+                text-shadow: 
+                    0 0 2px var(--primary), 
+                    0 0 5px var(--primary), 
+                    0 0 10px var(--primary); 
+            }
+        }
+        
+        @keyframes borderGlow {
+            0%, 100% { 
+                box-shadow: 
+                    0 0 10px var(--primary), 
+                    0 0 20px var(--primary), 
+                    inset 0 0 10px rgba(255, 0, 0, 0.1); 
+            }
+            50% { 
+                box-shadow: 
+                    0 0 5px var(--primary), 
+                    0 0 10px var(--primary), 
+                    inset 0 0 5px rgba(255, 0, 0, 0.05); 
+            }
+        }
+        
+        /* Header */
+        .header {
+            background: rgba(26, 26, 26, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 2px solid var(--primary);
+            padding: 1.5rem 0;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        
+        .header-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 1.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .logo {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--primary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            animation: redPulse 3s infinite;
+        }
+        
+        .stats {
+            display: flex;
+            gap: 2rem;
+            align-items: center;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 0.5rem 1rem;
+            background: rgba(255, 0, 0, 0.1);
+            border: 1px solid var(--primary);
+            border-radius: 8px;
+            min-width: 80px;
+        }
+        
+        .stat-number {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+        }
+        
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        /* Main Container */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1.5rem;
+        }
+        
+        /* Task Input */
+        .task-input-section {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            border: 2px solid var(--primary);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2);
+        }
+        
+        .task-input-section::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: var(--gradient);
+        }
+        
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+        
+        .task-input {
+            flex: 1;
+            background: var(--bg-primary);
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            padding: 1rem 1.25rem;
+            font-size: 1rem;
+            color: var(--text-primary);
+            font-family: 'Orbitron', monospace;
+            transition: all 0.3s ease;
+        }
+        
+        .task-input:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+            background: rgba(255, 0, 0, 0.05);
+        }
+        
+        .task-input::placeholder {
+            color: var(--text-muted);
+        }
+        
+        .priority-select {
+            background: var(--bg-primary);
+            border: 2px solid var(--primary);
+            border-radius: 8px;
+            padding: 1rem;
+            color: var(--text-primary);
+            font-size: 1rem;
+            font-family: 'Orbitron', monospace;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .priority-select:focus {
+            outline: none;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.5);
+        }
+        
+        .add-btn {
+            background: var(--gradient);
+            border: none;
+            border-radius: 8px;
+            padding: 1rem 2rem;
+            color: white;
+            font-weight: 600;
+            font-family: 'Orbitron', monospace;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .add-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 30px rgba(255, 0, 0, 0.4);
+            animation: borderGlow 2s infinite;
+        }
+        
+        .add-btn:active {
+            transform: translateY(0);
+        }
+        
+        /* Filter Tabs */
+        .filter-tabs {
+            display: flex;
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 0.5rem;
+            margin-bottom: 2rem;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.2);
+        }
+        
+        .tab-btn {
+            flex: 1;
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            font-weight: 500;
+            font-family: 'Orbitron', monospace;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .tab-btn.active {
+            background: var(--primary);
+            color: white;
+            box-shadow: 0 4px 20px rgba(255, 0, 0, 0.4);
+            text-shadow: 0 0 10px rgba(255, 255, 255, 0.8);
+        }
+        
+        .tab-btn:not(.active):hover {
+            color: var(--text-primary);
+            background: rgba(255, 0, 0, 0.1);
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+        }
+        
+        /* Task List */
+        .task-list {
+            display: grid;
+            gap: 1rem;
+        }
+        
+        .task-item {
+            background: var(--bg-secondary);
+            border: 2px solid var(--primary);
+            border-radius: 10px;
+            padding: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .task-item::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gradient);
+        }
+        
+        .task-item:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 40px rgba(255, 0, 0, 0.3);
+            border-color: var(--secondary);
+        }
+        
+        .task-item.completed {
+            opacity: 0.6;
+            background: var(--bg-tertiary);
+            border-color: var(--success);
+        }
+        
+        .task-item.completed::before {
+            background: var(--success);
+        }
+        
+        .task-item.completed .task-text {
+            text-decoration: line-through;
+            color: var(--text-muted);
+        }
+        
+        .task-checkbox {
+            width: 24px;
+            height: 24px;
+            border: 2px solid var(--primary);
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            flex-shrink: 0;
+            background: var(--bg-primary);
+        }
+        
+        .task-checkbox:hover {
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+        
+        .task-checkbox.checked {
+            background: var(--success);
+            border-color: var(--success);
+            box-shadow: 0 0 15px rgba(0, 255, 0, 0.5);
+        }
+        
+        .task-checkbox.checked::after {
+            content: '✓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            color: var(--bg-primary);
+            font-size: 14px;
+            font-weight: bold;
+        }
+        
+        .task-content {
+            flex: 1;
+            min-width: 0;
+        }
+        
+        .task-text {
+            font-size: 1rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            word-wrap: break-word;
+            margin-bottom: 0.5rem;
+        }
+        
+        .task-meta {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .priority-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 15px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border: 1px solid;
+        }
+        
+        .priority-high {
+            background: rgba(255, 0, 0, 0.2);
+            color: var(--danger);
+            border-color: var(--danger);
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.3);
+        }
+        
+        .priority-medium {
+            background: rgba(255, 170, 0, 0.2);
+            color: var(--warning);
+            border-color: var(--warning);
+            box-shadow: 0 0 10px rgba(255, 170, 0, 0.3);
+        }
+        
+        .priority-low {
+            background: rgba(0, 255, 0, 0.2);
+            color: var(--success);
+            border-color: var(--success);
+            box-shadow: 0 0 10px rgba(0, 255, 0, 0.3);
+        }
+        
+        .task-time {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-family: 'JetBrains Mono', monospace;
+            text-transform: uppercase;
+        }
+        
+        .task-actions {
+            display: flex;
+            gap: 0.5rem;
+            flex-shrink: 0;
+        }
+        
+        .action-btn {
+            background: var(--bg-primary);
+            border: 1px solid var(--primary);
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 0.5rem;
+            border-radius: 6px;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 35px;
+            height: 35px;
+        }
+        
+        .action-btn:hover {
+            background: var(--primary);
+            color: var(--text-primary);
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+            transform: scale(1.1);
+        }
+        
+        .delete-btn:hover {
+            background: var(--danger);
+            border-color: var(--danger);
+        }
+        
+        .edit-btn:hover {
+            background: var(--warning);
+            border-color: var(--warning);
+        }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            border: 2px dashed var(--primary);
+            border-radius: 10px;
+            margin: 2rem 0;
+        }
+        
+        .empty-icon {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+            color: var(--primary);
+        }
+        
+        .empty-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .empty-description {
+            font-size: 1rem;
+            color: var(--text-muted);
+        }
+        
+        /* Progress Bar */
+        .progress-section {
+            background: var(--bg-secondary);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            border: 2px solid var(--primary);
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.2);
+        }
+        
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .progress-title {
+            font-weight: 600;
+            color: var(--text-primary);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .progress-percentage {
+            font-weight: 700;
+            color: var(--primary);
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 1.2rem;
+            text-shadow: 0 0 10px var(--primary);
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 10px;
+            background: var(--bg-primary);
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid var(--primary);
+        }
+        
+        .progress-fill {
+            height: 100%;
+            background: var(--gradient);
+            border-radius: 5px;
+            transition: width 0.5s ease;
+            box-shadow: 0 0 10px var(--primary);
+        }
+        
+        /* Animations */
+        @keyframes slideInUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes slideInDown {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        @keyframes digitalGlitch {
+            0%, 100% { transform: translateX(0); }
+            10% { transform: translateX(-2px); }
+            20% { transform: translateX(2px); }
+            30% { transform: translateX(-2px); }
+            40% { transform: translateX(2px); }
+            50% { transform: translateX(0); }
+        }
+        
+        .task-item {
+            animation: slideInUp 0.4s ease;
+        }
+        
+        .task-item.removing {
+            animation: slideInDown 0.3s ease forwards;
+            opacity: 0;
+        }
+        
+        .task-item.completed {
+            animation: digitalGlitch 0.5s ease;
+        }
+        
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .container {
+                padding: 1rem;
+            }
+            
+            .header-content {
+                padding: 0 1rem;
+                flex-direction: column;
+                gap: 1rem;
+            }
+            
+            .stats {
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+            
+            .stat-item {
+                min-width: 70px;
+                padding: 0.3rem 0.8rem;
+            }
+            
+            .input-group {
+                flex-direction: column;
+            }
+            
+            .add-btn {
+                width: 100%;
+                justify-content: center;
+            }
+            
+            .filter-tabs {
+                flex-direction: column;
+                gap: 0.5rem;
+                padding: 1rem;
+            }
+            
+            .tab-btn {
+                width: 100%;
+                padding: 0.8rem;
+            }
+            
+            .task-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 1rem;
+            }
+            
+            .task-content {
+                width: 100%;
+            }
+            
+            .task-meta {
+                justify-content: space-between;
+                width: 100%;
+                flex-wrap: wrap;
+            }
+            
+            .task-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+        
+        @media (max-width: 480px) {
+            .logo {
+                font-size: 1.5rem;
+                letter-spacing: 2px;
+            }
+            
+            .stat-number {
+                font-size: 1.25rem;
+            }
+            
+            .task-input-section {
+                padding: 1.5rem;
+            }
+            
+            .task-item {
+                padding: 1rem;
+            }
+            
+            .empty-icon {
+                font-size: 3rem;
+            }
+            
+            .empty-title {
+                font-size: 1.25rem;
+            }
+        }
+        
+        /* Scrollbar Styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+            border: 1px solid var(--primary);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--gradient);
+            border-radius: 5px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            box-shadow: 0 0 10px var(--primary);
+        }
+        
+        /* Circuit line animation */
+        .circuit-line {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: var(--primary);
+            box-shadow: 0 0 10px var(--primary);
+            animation: circuitFlow 12s linear infinite;
+        }
+        
+        @keyframes circuitFlow {
+            0% { transform: translateX(-100px); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(100vw); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Circuit Animation Lines -->
+    <div class="circuit-line" style="top: 15%; animation-delay: 0s;"></div>
+    <div class="circuit-line" style="top: 35%; animation-delay: 4s;"></div>
+    <div class="circuit-line" style="top: 55%; animation-delay: 8s;"></div>
+    <div class="circuit-line" style="top: 75%; animation-delay: 2s;"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <h1 class="logo">TaskFlow</h1>
+            <div class="stats">
+                <div class="stat-item">
+                    <div class="stat-number" id="totalTasks">0</div>
+                    <div class="stat-label">Total</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="completedTasks">0</div>
+                    <div class="stat-label">Complete</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number" id="pendingTasks">0</div>
+                    <div class="stat-label">Pending</div>
+                </div>
+            </div>
+        </div>
+    </header>
+    
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Progress Section -->
+        <div class="progress-section">
+            <div class="progress-header">
+                <span class="progress-title">System Progress</span>
+                <span class="progress-percentage" id="progressPercentage">0%</span>
+            </div>
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+        </div>
+        
+        <!-- Task Input -->
+        <div class="task-input-section">
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    class="task-input" 
+                    id="taskInput" 
+                    placeholder="Initialize new task protocol..."
+                    maxlength="200"
+                >
+                <select class="priority-select" id="prioritySelect">
+                    <option value="low">Low Priority</option>
+                    <option value="medium" selected>Medium Priority</option>
+                    <option value="high">High Priority</option>
+                </select>
+                <button class="add-btn" id="addTaskBtn">
+                    <span>+</span>
+                    Execute
+                </button>
+            </div>
+        </div>
+        
+        <!-- Filter Tabs -->
+        <div class="filter-tabs">
+            <button class="tab-btn active" data-filter="all">All Programs</button>
+            <button class="tab-btn" data-filter="pending">Running</button>
+            <button class="tab-btn" data-filter="completed">Terminated</button>
+        </div>
+        
+        <!-- Task List -->
+        <div class="task-list" id="taskList">
+            <!-- Tasks will be dynamically inserted here -->
+        </div>
+        
+        <!-- Empty State -->
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <div class="empty-icon">⚡</div>
+            <div class="empty-title">No Active Programs</div>
+            <div class="empty-description">Initialize your first task to enter the Grid!</div>
+        </div>
+    </div>
+    
+    <script>
+        class TaskManager {
+            constructor() {
+                this.tasks = JSON.parse(localStorage.getItem('tron-taskflow-tasks')) || [];
+                this.currentFilter = 'all';
+                this.init();
+            }
+            
+            init() {
+                this.bindEvents();
+                this.render();
+                this.updateStats();
+                this.createCircuitLines();
+            }
+            
+            createCircuitLines() {
+                setInterval(() => {
+                    if (Math.random() > 0.7) { // 30% chance to create a line
+                        const line = document.createElement('div');
+                        line.className = 'circuit-line';
+                        line.style.top = Math.random() * 80 + 10 + '%';
+                        line.style.animationDelay = '0s';
+                        document.body.appendChild(line);
+                        
+                        setTimeout(() => {
+                            line.remove();
+                        }, 12000);
+                    }
+                }, 2000);
+            }
+            
+            bindEvents() {
+                // Add task
+                document.getElementById('addTaskBtn').addEventListener('click', () => this.addTask());
+                document.getElementById('taskInput').addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter') this.addTask();
+                });
+                
+                // Filter tabs
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => this.setFilter(e.target.dataset.filter));
+                });
+            }
+            
+            generateId() {
+                return Date.now().toString(36) + Math.random().toString(36).substr(2);
+            }
+            
+            addTask() {
+                const input = document.getElementById('taskInput');
+                const prioritySelect = document.getElementById('prioritySelect');
+                const text = input.value.trim();
+                
+                if (!text) {
+                    input.focus();
+                    return;
+                }
+                
+                const task = {
+                    id: this.generateId(),
+                    text: text,
+                    completed: false,
+                    priority: prioritySelect.value,
+                    createdAt: new Date().toISOString()
+                };
+                
+                this.tasks.unshift(task);
+                this.saveTasks();
+                this.render();
+                this.updateStats();
+                
+                // Reset form
+                input.value = '';
+                input.focus();
+                
+                // Add digital glitch animation
+                setTimeout(() => {
+                    const taskElement = document.querySelector(`[data-task-id="${task.id}"]`);
+                    if (taskElement) {
+                        taskElement.style.animation = 'digitalGlitch 0.6s ease';
+                    }
+                }, 100);
+            }
+            
+            toggleTask(id) {
+                const task = this.tasks.find(t => t.id === id);
+                if (task) {
+                    task.completed = !task.completed;
+                    task.completedAt = task.completed ? new Date().toISOString() : null;
+                    this.saveTasks();
+                    this.render();
+                    this.updateStats();
+                }
+            }
+            
+            deleteTask(id) {
+                const taskElement = document.querySelector(`[data-task-id="${id}"]`);
+                if (taskElement) {
+                    taskElement.classList.add('removing');
+                    setTimeout(() => {
+                        this.tasks = this.tasks.filter(t => t.id !== id);
+                        this.saveTasks();
+                        this.render();
+                        this.updateStats();
+                    }, 300);
+                }
+            }
+            
+            editTask(id) {
+                const task = this.tasks.find(t => t.id !== id);
+                if (!task) return;
+                
+                const newText = prompt('Modify task protocol:', task.text);
+                if (newText !== null && newText.trim()) {
+                    task.text = newText.trim();
+                    task.editedAt = new Date().toISOString();
+                    this.saveTasks();
+                    this.render();
+                }
+            }
+            
+            setFilter(filter) {
+                this.currentFilter = filter;
+                
+                // Update active tab
+                document.querySelectorAll('.tab-btn').forEach(btn => {
+                    btn.classList.toggle('active', btn.dataset.filter === filter);
+                });
+                
+                this.render();
+            }
+            
+            getFilteredTasks() {
+                switch (this.currentFilter) {
+                    case 'completed':
+                        return this.tasks.filter(t => t.completed);
+                    case 'pending':
+                        return this.tasks.filter(t => !t.completed);
+                    default:
+                        return this.tasks;
+                }
+            }
+            
+            formatTime(isoString) {
+                const date = new Date(isoString);
+                const now = new Date();
+                const diff = now - date;
+                const minutes = Math.floor(diff / 60000);
+                const hours = Math.floor(minutes / 60);
+                const days = Math.floor(hours / 24);
+                
+                if (days > 0) return `${days}D AGO`;
+                if (hours > 0) return `${hours}H AGO`;
+                if (minutes > 0) return `${minutes}M AGO`;
+                return 'JUST NOW';
+            }
+            
+            render() {
+                const taskList = document.getElementById('taskList');
+                const emptyState = document.getElementById('emptyState');
+                const filteredTasks = this.getFilteredTasks();
+                
+                if (filteredTasks.length === 0) {
+                    taskList.style.display = 'none';
+                    emptyState.style.display = 'block';
+                    
+                    // Update empty state message based on filter
+                    const title = emptyState.querySelector('.empty-title');
+                    const description = emptyState.querySelector('.empty-description');
+                    
+                    switch (this.currentFilter) {
+                        case 'completed':
+                            title.textContent = 'No Terminated Programs';
+                            description.textContent = 'Execute some tasks to see terminated programs here!';
+                            break;
+                        case 'pending':
+                            title.textContent = 'No Running Programs';
+                            description.textContent = 'System optimal. All programs terminated successfully.';
+                            break;
+                        default:
+                            title.textContent = 'No Active Programs';
+                            description.textContent = 'Initialize your first task to enter the Grid!';
+                    }
+                    return;
+                }
+                
+                taskList.style.display = 'grid';
+                emptyState.style.display = 'none';
+                
+                taskList.innerHTML = filteredTasks.map(task => `
+                    <div class="task-item ${task.completed ? 'completed' : ''}" data-task-id="${task.id}">
+                        <div class="task-checkbox ${task.completed ? 'checked' : ''}" 
+                             onclick="taskManager.toggleTask('${task.id}')">
+                        </div>
+                        <div class="task-content">
+                            <div class="task-text">${this.escapeHtml(task.text)}</div>
+                            <div class="task-meta">
+                                <span class="priority-badge priority-${task.priority}">
+                                    ${task.priority}
+                                </span>
+                                <span class="task-time">
+                                    ${this.formatTime(task.completedAt || task.createdAt)}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="task-actions">
+                            <button class="action-btn edit-btn" 
+                                    onclick="taskManager.editTask('${task.id}')"
+                                    title="Modify protocol">
+                                ✏️
+                            </button>
+                            <button class="action-btn delete-btn" 
+                                    onclick="taskManager.deleteTask('${task.id}')"
+                                    title="Delete program">
+                                🗑️
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+            }
+            
+            updateStats() {
+                const total = this.tasks.length;
+                const completed = this.tasks.filter(t => t.completed).length;
+                const pending = total - completed;
+                const percentage = total > 0 ? Math.round((completed / total) * 100) : 0;
+                
+                document.getElementById('totalTasks').textContent = total;
+                document.getElementById('completedTasks').textContent = completed;
+                document.getElementById('pendingTasks').textContent = pending;
+                document.getElementById('progressPercentage').textContent = `${percentage}%`;
+                document.getElementById('progressFill').style.width = `${percentage}%`;
+            }
+            
+            saveTasks() {
+                localStorage.setItem('tron-taskflow-tasks', JSON.stringify(this.tasks));
+            }
+            
+            escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+        }
+        
+        // Initialize the app
+        const taskManager = new TaskManager();
+        
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            // Ctrl/Cmd + Enter to add task
+            if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+                document.getElementById('taskInput').focus();
+            }
+            
+            // Escape to clear input
+            if (e.key === 'Escape') {
+                const input = document.getElementById('taskInput');
+                input.value = '';
+                input.blur();
+            }
+        });
+        
+        // Auto-focus task input on page load
+        window.addEventListener('load', () => {
+            document.getElementById('taskInput').focus();
+        });
+        
+        // Add smooth scrolling behavior
+        document.documentElement.style.scrollBehavior = 'smooth';
+    </script>
+</body>
+</html>
